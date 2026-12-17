@@ -8,7 +8,31 @@ using System.Windows.Forms;
 // No hooks or global hotkeys. Only act on the exact, modified work file in the
 // foreground copy of SAI2, and only after drawing has stopped.
 static class SaiBridge {
-    public static readonly string App=Environment.GetEnvironmentVariable("SAI2_EXE") ?? @"D:\[Saier]SAI Ver.2\sai2.exe";
+    static readonly string Settings=Path.Combine(Paths.Home,"sai2-path.txt");
+    public static string App=ResolveApp();
+    static string ResolveApp() {
+        string saved=Locations.Read(Settings);
+        if(File.Exists(saved) && Locations.Same(Path.GetFileName(saved),"sai2.exe"))return saved;
+        string env=Environment.GetEnvironmentVariable("SAI2_EXE");
+        if(File.Exists(env))return Path.GetFullPath(env);
+        return Locations.RunningExe("sai2");
+    }
+    public static bool ChooseApp(IWin32Window owner,bool always) {
+        if(!always){
+            if(!File.Exists(App)) App=ResolveApp();
+            if(File.Exists(App))return true;
+        }
+        using(var dialog=new OpenFileDialog{Title="请选择绘画软件 sai2.exe",Filter="PaintTool SAI 2|sai2.exe",CheckFileExists=true,RestoreDirectory=true}){
+            if(File.Exists(App))dialog.InitialDirectory=Path.GetDirectoryName(App);
+            if(dialog.ShowDialog(owner)!=DialogResult.OK)return false;
+            if(!Locations.Same(Path.GetFileName(dialog.FileName),"sai2.exe")){
+                MessageBox.Show(owner,"请选择名为 sai2.exe 的程序。","SAI2 贴图同步");return false;
+            }
+            File.WriteAllText(Settings,dialog.FileName);
+            App=dialog.FileName;
+            return true;
+        }
+    }
     const int WM_COMMAND=0x111;
     [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern int GetWindowText(IntPtr w,StringBuilder text,int count);

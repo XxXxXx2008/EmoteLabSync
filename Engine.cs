@@ -16,12 +16,20 @@ using System.Collections.Concurrent;
 static class Paths {
     public static readonly string Home = AppDomain.CurrentDomain.BaseDirectory;
     public static readonly string Temp = Path.Combine(Home, "Temp");
-    public static readonly string Cache = Environment.GetEnvironmentVariable("EMOTELAB_CACHE") ?? @"D:\STEAM\steamapps\common\EmoteLab\EmoteLab_Data\StreamingAssets\Texture Cache";
     public static readonly string Player = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
         @"AppData\LocalLow\GlycoProduction\EmoteLab\Player.log");
-    public static string Textures(string model) { return Path.Combine(Cache, model, "Custom Textures"); }
     public static string Work(string model) { return Directory.CreateDirectory(Path.Combine(Home, "Work", model)).FullName; }
     public static string NewTemp() { return Path.Combine(Temp, Guid.NewGuid().ToString("N") + ".png"); }
+    // Windows requires ReplaceFile's input and destination to be on the same volume.
+    // Never let a PNG watcher see a partially written export.
+    public static void ReplaceTexture(string temp,string destination,string expectedHash) {
+        string sibling=Path.Combine(Path.GetDirectoryName(destination),".el-"+Guid.NewGuid().ToString("N")+".tmp");
+        File.Copy(temp,sibling,false);
+        try {
+            if(Hash(destination)!=expectedHash)throw new IOException("目标 PNG 刚刚被改动，已保留外部修改。");
+            File.Replace(sibling,destination,null);
+        } finally { if(File.Exists(sibling))File.Delete(sibling); }
+    }
     public static string TimeKey { get { return DateTime.Now.ToString("yyyyMMdd_HHmmss_fff"); } }
     public static string Hash(string file) {
         using (var sha=SHA256.Create())
@@ -112,7 +120,7 @@ sealed class Engine {
     public void Say(string message, bool error=false) {
         if (lastMessage==message) return;
         lastMessage=message;
-        main.Report(message,error);
+        main.Report(message,error,this);
         if (error) Paths.Log(message);
     }
     string Js(object job) {
@@ -196,7 +204,7 @@ sealed class Engine {
             active=p;
             Paths.Log("已连接 "+p.Psd+"  ->  "+p.Png);
             Say(p.Name+"  ·  "+(Paused?"已暂停":(found || useOld)?"已连接，修改后同步。可点击“立即同步”发送当前画面。":"已连接，在 PS 中开始绘制即可。"));
-            main.Opened(p.Png);
+            main.Opened(p.Png,this);
         } finally { if(File.Exists(tmp)) File.Delete(tmp); }
     }
     bool PhotoshopAlive() {
@@ -245,7 +253,7 @@ sealed class Engine {
                 if(!page.Backed) { Paths.Backup(page.Png,page.Model,session); page.Backed=true; }
                 logPos=LogLength();
                 if (quit || (Paused && !force)) return;
-                File.Replace(tmp,page.Png,null);
+                if(!main.Commit(this,tmp,page.Png,current,force))return;
                 sent=DateTime.Now; waiting=page;
                 page.Hash=outputHash;
                 Paths.Log("PNG "+page.Name+"  "+v[2]);

@@ -59,7 +59,7 @@ sealed class Engine {
     });}
     void Say(string m,bool error=false){
         if(lastMessage==m)return;
-        lastMessage=m;main.Report(m,error);if(error)Paths.Log(m);
+        lastMessage=m;main.Report(m,error,this);if(error)Paths.Log(m);
     }
     void Loop(){
         while(!stopped){
@@ -127,7 +127,7 @@ sealed class Engine {
         active=l;
         Paths.Log("连接 "+l.Psd+" -> "+l.Png);
         Say(l.Name+"  ·  "+(Paused?"已暂停":"正在打开 SAI2…"));
-        main.Opened(path);
+        main.Opened(path,this);
         l.Stale=true;
     }
     void Tick() {
@@ -194,7 +194,7 @@ sealed class Engine {
                 if(!l.Backed){Paths.Backup(l.Png,l.Model,session);l.Backed=true;}
                 logPos=Length();
                 if(stopped||(!force&&Paused))return;
-                File.Replace(temp,l.Png,null);
+                if(!main.Commit(this,temp,l.Png,current,force))return;
                 sent=DateTime.Now;waiting=l;
                 Say(l.Name+"  ·  已更新 PNG，等待 EmoteLab 刷新。");
                 Paths.Log("PNG "+l.Name+" "+hash.Substring(0,12));
