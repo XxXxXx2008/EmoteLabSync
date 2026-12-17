@@ -1,0 +1,13 @@
+*
+!/.gitignore
+!/*.cs
+!/*.jsx
+!/*.ps1
+!/使用说明.txt
+!/SAI2使用说明.txt
+!/*.manifest
+!/sync.ico
+!/README.md
+同步记录.txt
+preview.txt
+
