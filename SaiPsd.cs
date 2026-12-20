@@ -59,7 +59,7 @@ static class SaiPsd {
         Tag(wr,"8BIMluni");Long(wr,4+2*label.Length);Long(wr,label.Length);wr.Write(Encoding.BigEndianUnicode.GetBytes(label));
         CloseSize(wr,extra);
     }
-    public static void Create(string path,string psd) {
+    public static void Create(string path,string psd,string mark="") {
         using(var b=new Bitmap(path)){
             int w=b.Width,h=b.Height;
             if(w>8192||h>8192||(long)w*h>20000000) throw new IOException("画布超出支持范围。");
@@ -79,7 +79,7 @@ static class SaiPsd {
                 Long(wr,14);Tag(wr,"8BIM");Short(wr,1024);Short(wr,0);Long(wr,2);Short(wr,1);
                 long section=OpenSize(wr),layers=OpenSize(wr);
                 Short(wr,-2);
-                Layer(wr,"Base","原贴图",w,h,enc); Layer(wr,"Draw","绘制",1,1,null);
+                Layer(wr,"Base"+mark,"原贴图"+mark,w,h,enc); Layer(wr,"Draw","绘制",1,1,null);
                 foreach(int c in new[]{3,0,1,2}){Short(wr,1);wr.Write(lengths[c]);wr.Write(enc[c]);}
                 for(int j=0;j<4;j++){Short(wr,0);wr.Write((byte)0);}
                 if(wr.BaseStream.Position%2!=0)wr.Write((byte)0);

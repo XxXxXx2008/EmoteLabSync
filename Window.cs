@@ -10,7 +10,7 @@ using System.Collections.Generic;
 [assembly: System.Reflection.AssemblyVersion("1.0.0.0")]
 [assembly: System.Reflection.AssemblyProduct("EmoteLabSync")]
 
-class MainWindow : Form {
+partial class MainWindow : Form {
     static readonly Color Ink=Color.FromArgb(31,43,60), Teal=Color.FromArgb(0,114,112);
     readonly FlowLayoutPanel grid=new FlowLayoutPanel();
     readonly Label status=new Label(), tip=new Label();
@@ -34,7 +34,9 @@ class MainWindow : Form {
     int S(int n) { return (int)Math.Round(n*scale); }
     public MainWindow(string[] args) {
         using(var g=CreateGraphics()) scale=g.DpiX/96f;
-#if SAI2
+#if HSJ
+        Text="EmoteLab 贴图同步  /  画世界 Pro    1.0";
+#elif SAI2
         Text="EmoteLab 贴图同步  /  SAI2    1.0";
 #else
         Text="EmoteLab 贴图同步  /  Photoshop    1.0";
@@ -62,7 +64,17 @@ class MainWindow : Form {
         ButtonAt("说明",835,16,55,delegate{
             string f=Path.Combine(Paths.Home,"使用说明.txt"); if(File.Exists(f))Process.Start(f);
         },false);
-#if SAI2
+#if HSJ
+        headline.Text="画世界 Pro";
+        tip.Text="先回画世界主页，双击贴图打开分层稿。已有作品可单击贴图，再点「关联草稿」。";
+        var fast=new CheckBox{Text="停笔自动 Ctrl+S",Checked=HsjSave.Enabled,ForeColor=Teal};
+        fast.CheckedChanged+=delegate{
+            try{HsjSave.Enabled=fast.Checked;Report(fast.Checked?"已开启停笔快速保存。":"将跟随画世界自动保存，通常需要几秒。",false);}
+            catch(Exception e){Report(e.Message,true);}
+        };
+        Add(fast,724,52,177,32);
+        help.SetToolTip(fast,"只在关联草稿发生编辑且画世界画布处于前台时触发。关闭后等画世界自行保存。");
+#elif SAI2
         headline.Text="SAI2 贴图";
         tip.Text="双击贴图打开 SAI2。停笔后自动保存专用 PSD 并更新 PNG。请先等预览刷新，再切到其他窗口。";
 #else
@@ -70,7 +82,11 @@ class MainWindow : Form {
 #endif
         tip.ForeColor=Color.FromArgb(71,88,109);
         tip.TextAlign=ContentAlignment.MiddleLeft;
+#if HSJ
+        Add(tip,24,52,697,32);
+#else
         Add(tip,24,52,880,32);
+#endif
         modeLabel.TextAlign=ContentAlignment.MiddleLeft; modeLabel.ForeColor=Teal;
         Add(modeLabel,24,87,56,32);
         directoryLabel.AutoEllipsis=true;
@@ -80,7 +96,12 @@ class MainWindow : Form {
         ButtonAt("选择目录",508,85,105,PickFolder,true);
         ButtonAt("自动识别",622,85,96,delegate{ChangeSource("",CurrentPath,false);},false);
         ButtonAt("刷新",727,85,67,delegate{ChangeSource(manual,CurrentPath,false);},false);
-#if SAI2
+#if HSJ
+        ButtonAt("关联草稿",803,85,98,delegate{
+            if(!tiles.ContainsKey(chosen)){Report("请先单击一张贴图，再关联画世界 Pro 草稿。",true);return;}
+            engine.Choose(Model,chosen);
+        },false);
+#elif SAI2
         ButtonAt("SAI2 程序",803,85,98,delegate{SelectApp(true);},false);
 #endif
         AllowDrop=true;
@@ -115,7 +136,11 @@ class MainWindow : Form {
             if(preview!=null && !preview.IsDisposed)preview.Note(engine.Paused?"已暂停同步":"自动同步已开启",engine.Paused);
             engine.Resume();
         },false);
+#if HSJ
+        FooterButton(footer,"立即同步",126,delegate{engine.Push(chosen);},true);
+#else
         FooterButton(footer,"立即同步",126,delegate{engine.Push();},true);
+#endif
         FormClosing+=delegate{lock(destinationLock){engine.Stop();currentFolder=null;} if(preview!=null && !preview.IsDisposed) preview.Shutdown();};
         FormClosed+=delegate{help.Dispose();};
         Resize+=delegate{
@@ -375,7 +400,9 @@ static class Program {
     [STAThread] static void Main(string[] args) {
         Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false);
         bool first;
-#if SAI2
+#if HSJ
+        const string key="ELabSyncHSJ";
+#elif SAI2
         const string key="ELabSyncSAI2";
 #else
         const string key="ELabSync";

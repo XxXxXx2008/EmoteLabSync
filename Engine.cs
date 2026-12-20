@@ -60,7 +60,7 @@ static class Paths {
     }
 }
 
-#if !SAI2
+#if !SAI2 && !HSJ
 class Page {
     public readonly string Model, Png, Psd, Meta;
     public readonly Size Size;
