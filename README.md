@@ -2,7 +2,7 @@
 
 在 SAI2、Photoshop 或 Windows 版画世界 Pro 中绘制 EmoteLab 自定义贴图，停笔后自动更新透明 PNG。悬浮窗显示 EmoteLab 的角色预览，支持置顶、缩放和重新框选。
 
-### 画世界 Pro
+### 最新已适配画世界 Pro
 
 适配 Windows 版画世界 Pro 3.5.1。运行 HuashijieSync.exe，先将画世界切回主页，再双击工作台中的贴图。工具会生成分层 PSD，打开并关联导入的本地草稿。下次使用时请从画世界主页打开关联草稿。已有同尺寸作品也可以直接关联。详见[画世界 Pro 使用说明](画世界Pro使用说明.txt)。
 
